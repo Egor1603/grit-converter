@@ -14,11 +14,13 @@ h1{font-size:25px;line-height:1.15;margin:7px 0}.sub{color:var(--muted);font-siz
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}
 label{display:block;color:var(--muted);font-size:13px;margin:0 0 8px}
 select,button{font:inherit;border:0;border-radius:12px;min-height:46px}
+select{touch-action:manipulation}
 select{width:100%;padding:0 12px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 .selected{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 10px}
 .grit{font-size:32px;font-weight:750;letter-spacing:-.04em}.index{font-size:12px;color:var(--muted)}
-.nav{display:flex;gap:8px}.nav button{flex:1;background:var(--panel2);color:var(--text);font-weight:650}
-button:active{transform:scale(.985)}button:disabled{opacity:.35}
+.nav{display:flex;gap:8px}.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 10px;min-height:58px;background:var(--panel2);color:var(--text);border:1px solid var(--line);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.nav button .cap{font-size:11px;font-weight:500;color:var(--muted)}.nav button .val{font-size:19px;font-weight:700;letter-spacing:-.02em}
+button:active{transform:scale(.985)}button:disabled{opacity:.35;cursor:default}
 .result-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .result-head strong{font-size:16px}.hint{font-size:12px;color:var(--muted)}
 .values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -26,11 +28,6 @@ button:active{transform:scale(.985)}button:disabled{opacity:.35}
 .value.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .value .name{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
 .value .number{font-size:19px;font-weight:700;overflow-wrap:anywhere}
-.table-wrap{overflow:auto;max-height:340px;border-radius:10px}
-table{border-collapse:collapse;min-width:610px;width:100%;font-size:12px}
-th,td{text-align:center;padding:9px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{position:sticky;top:0;background:#263346;color:var(--muted)}
-tr.chosen{background:#49351f}
 .footer{color:var(--muted);font-size:11px;line-height:1.5;margin:16px 3px}
 a{color:var(--accent)}
 </style>
@@ -50,8 +47,8 @@ a{color:var(--accent)}
 <div class="hint">Выбранная зернистость</div>
 </div>
 <div class="nav">
-<button id="prev" type="button">←</button>
-<button id="next" type="button">→</button>
+<button id="prev" type="button" aria-label="Крупнее"><span class="cap">Крупнее</span><span class="val" id="prevVal">—</span></button>
+<button id="next" type="button" aria-label="Мельче"><span class="cap">Мельче</span><span class="val" id="nextVal">—</span></button>
 </div>
 </section>
 <section class="panel">
@@ -63,51 +60,66 @@ a{color:var(--accent)}
 <script>
 (() => {
  const tg = window.Telegram && window.Telegram.WebApp;
- if (tg) { tg.ready(); tg.expand(); }
+ try { if (tg) { tg.ready(); tg.expand(); } } catch(e){}
  const names = ['ГОСТ','FEPA-F','JIS','ANSI','мкм','Mesh','ISO'];
  const prefixes = ['','F','J','','','','P'];
  const rows = [
- ['250/200','60','60','60','200','70','60'],
- ['200/160','80','100','80','160','100','80'],
- ['160/125','100','100','100','125','120','100'],
- ['125/100','120','120','120','100','150','120'],
- ['100/80','150','150','150','80','180','150'],
- ['80/63','180','180','180','63','220','180'],
- ['63/50','220','220','220','50','240','220'],
- ['50/40','240','360','240','40','280','240'],
- ['40/28','280','400','280','28','320','280'],
- ['28/20','320','600','320','20','400','320'],
- ['20/14','400','1000','400','14','600','400'],
- ['14/10','600','2000','600','10','800','600'],
- ['10/7','800','3000','800','7','1000','800'],
- ['7/5','1000','5000','1000','5','1200','1000'],
- ['5/3','1200','6000','1200','3','1500','1200'],
- ['3/2','2000','8000','1500','2','1800','1500'],
- ['2/1','2500','10000','2000','1','2000','2000'],
- ['1/0','4000','15000','3000','0.5','2500','3000']
+  ['250/200','60','60','60','200','70','60'],
+  ['200/160','80','100','80','160','100','80'],
+  ['160/125','100','100','100','125','120','100'],
+  ['125/100','120','120','120','100','150','120'],
+  ['100/80','150','150','150','80','180','150'],
+  ['80/63','180','180','180','63','220','180'],
+  ['63/50','220','220','220','50','240','220'],
+  ['50/40','240','360','240','40','280','240'],
+  ['40/28','280','400','280','28','320','280'],
+  ['28/20','320','600','320','20','400','320'],
+  ['20/14','400','1000','400','14','600','400'],
+  ['14/10','600','2000','600','10','800','600'],
+  ['10/7','800','3000','800','7','1000','800'],
+  ['7/5','1000','5000','1000','5','1200','1000'],
+  ['5/3','1200','6000','1200','3','1500','1200'],
+  ['3/2','2000','8000','1500','2','1800','1500'],
+  ['2/1','2500','10000','2000','1','2000','2000'],
+  ['1/0','4000','15000','3000','0.5','2500','3000']
  ];
  const $ = id => document.getElementById(id);
- const standard = $('standard'); let col = 0, row = 0;
- names.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;standard.appendChild(o)});
- try { const s=localStorage.getItem('grit-standard'); const r=localStorage.getItem('grit-row'); if(s!==null) col=Math.max(0,Math.min(6,+s)); if(r!==null) row=Math.max(0,Math.min(17,+r)); } catch(e){}
- standard.value=col;
+ const standard = $('standard');
+ const last = rows.length - 1;
+ let col = 0, row = 0;
+ const fmt = (c, r) => prefixes[c] + rows[r][c];
+ names.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;standard.appendChild(o)});
+ try {
+   const s=localStorage.getItem('grit-standard'), r=localStorage.getItem('grit-row');
+   const sc=parseInt(s,10), sr=parseInt(r,10);
+   if(!isNaN(sc)) col=Math.max(0,Math.min(names.length-1,sc));
+   if(!isNaN(sr)) row=Math.max(0,Math.min(last,sr));
+ } catch(e){}
+ standard.value=String(col);
  function display(){
-   const current=rows[row][col];
    $('position').textContent=`Позиция ${row+1} из ${rows.length}`;
-   $('selectedGrit').textContent=(prefixes[col]||'')+current;
-   $('prev').disabled=row===0; $('next').disabled=row===rows.length-1;
-   $('values').innerHTML='';
+   $('selectedGrit').textContent=fmt(col,row);
+   $('prev').disabled=row===0; $('next').disabled=row===last;
+   $('prevVal').textContent=row>0?fmt(col,row-1):'—';
+   $('nextVal').textContent=row<last?fmt(col,row+1):'—';
+   const box=$('values'); box.innerHTML='';
    names.forEach((name,i)=>{
      const d=document.createElement('div'); d.className='value'+(i===col?' active':'');
-     const shown=(prefixes[i]||'')+rows[row][i];
-     d.innerHTML=`<span class="name"></span><span class="number"></span>`;
-     d.querySelector('.name').textContent=name;
-     d.querySelector('.number').textContent=shown;
-     $('values').appendChild(d);
+     const n=document.createElement('span'); n.className='name'; n.textContent=name;
+     const v=document.createElement('span'); v.className='number'; v.textContent=fmt(i,row);
+     d.appendChild(n); d.appendChild(v); box.appendChild(d);
    });
-   try{localStorage.setItem('grit-standard',col);localStorage.setItem('grit-row',row)}catch(e){}
-   if(tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+   try{localStorage.setItem('grit-standard',String(col));localStorage.setItem('grit-row',String(row))}catch(e){}
  }
+ function haptic(){ try{ if(tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); }catch(e){} }
+ function step(d){ const n=row+d; if(n<0||n>last) return; row=n; display(); haptic(); }
+ standard.addEventListener('change',()=>{ col=parseInt(standard.value,10)||0; display(); haptic(); });
+ $('prev').addEventListener('click',()=>step(-1));
+ $('next').addEventListener('click',()=>step(1));
+ document.addEventListener('keydown',e=>{
+   if(e.target===standard) return;
+   if(e.key==='ArrowLeft') step(-1); else if(e.key==='ArrowRight') step(1);
+ });
  display();
 })();
 </script>
